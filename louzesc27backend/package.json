@@ -1,0 +1,11 @@
+{
+  "name": "louzesc27backend",
+  "version": "1.0.0",
+  "description": "Backend Serverless en Vercel para Louze (ImageKit CDN y Agente de IA)",
+  "type": "module",
+  "scripts": {
+    "dev": "vercel dev"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}
