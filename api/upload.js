@@ -23,29 +23,28 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Faltan parámetros requeridos: file o fileName' });
     }
 
-    const privateKey = process.env.IMAGEKIT_PRIVATE_KEY;
+    const rawKey = process.env.IMAGEKIT_PRIVATE_KEY || '';
+    const privateKey = rawKey.trim().replace(/^["']|["']$/g, '');
     if (!privateKey) {
       return res.status(500).json({
         error: 'Falta configurar la variable de entorno IMAGEKIT_PRIVATE_KEY en Vercel'
       });
     }
 
-    const postParams = new URLSearchParams({
-      file: file,
-      fileName: fileName,
-      folder: folder,
-      useUniqueFileName: 'true'
-    }).toString();
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('fileName', fileName);
+    formData.append('folder', folder);
+    formData.append('useUniqueFileName', 'true');
 
     const authHeader = 'Basic ' + Buffer.from(privateKey + ':').toString('base64');
 
     const response = await fetch('https://upload.imagekit.io/api/v1/files/upload', {
       method: 'POST',
       headers: {
-        'Authorization': authHeader,
-        'Content-Type': 'application/x-www-form-urlencoded'
+        'Authorization': authHeader
       },
-      body: postParams
+      body: formData
     });
 
     const data = await response.json();
