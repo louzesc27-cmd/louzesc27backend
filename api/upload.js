@@ -18,7 +18,8 @@ export default async function handler(req, res) {
   const rawKey = process.env.IMAGEKIT_PRIVATE_KEY || '';
   const privateKey = rawKey.trim().replace(/^["']|["']$/g, '');
   const rawPub = process.env.IMAGEKIT_PUBLIC_KEY || 'public_VkFyhwNWpWMifBuva1kQvGtPwno=';
-  const publicKey = rawPub.trim().replace(/^["']|["']$/g, '');
+  let publicKey = rawPub.trim().replace(/^["']|["']$/g, '');
+  if (publicKey && !publicKey.endsWith('=')) publicKey += '=';
 
   if (!privateKey) {
     return res.status(500).json({
