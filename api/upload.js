@@ -1,5 +1,8 @@
 // api/upload.js - Serverless Function para Vercel
-// Sube imágenes a ImageKit de forma 100% segura usando variables de entorno
+// 1. POST: Sube imágenes (o archivos pequeños) a ImageKit
+// 2. GET: Genera firma criptográfica (token, expire, signature) para subir PDFs pesados directo del navegador a ImageKit (sin límite de 4.5 MB de Vercel)
+
+import crypto from 'crypto';
 
 export default async function handler(req, res) {
   // CORS
@@ -12,6 +15,34 @@ export default async function handler(req, res) {
     return res.status(200).end();
   }
 
+  const rawKey = process.env.IMAGEKIT_PRIVATE_KEY || '';
+  const privateKey = rawKey.trim().replace(/^["']|["']$/g, '');
+  const rawPub = process.env.IMAGEKIT_PUBLIC_KEY || 'public_VkFyhwNWpWMifBuva1kQvGtPwno=';
+  const publicKey = rawPub.trim().replace(/^["']|["']$/g, '');
+
+  if (!privateKey) {
+    return res.status(500).json({
+      error: 'Falta configurar la variable de entorno IMAGEKIT_PRIVATE_KEY en Vercel'
+    });
+  }
+
+  // GET /api/upload -> Devuelve parámetros firmados para subida directa a ImageKit (soporta PDFs de hasta 50 MB)
+  if (req.method === 'GET') {
+    const token = crypto.randomUUID();
+    const expire = Math.floor(Date.now() / 1000) + 2400; // 40 minutos
+    const signature = crypto
+      .createHmac('sha1', privateKey)
+      .update(token + expire)
+      .digest('hex');
+
+    return res.status(200).json({
+      token,
+      expire,
+      signature,
+      publicKey
+    });
+  }
+
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
@@ -21,14 +52,6 @@ export default async function handler(req, res) {
 
     if (!file || !fileName) {
       return res.status(400).json({ error: 'Faltan parámetros requeridos: file o fileName' });
-    }
-
-    const rawKey = process.env.IMAGEKIT_PRIVATE_KEY || '';
-    const privateKey = rawKey.trim().replace(/^["']|["']$/g, '');
-    if (!privateKey) {
-      return res.status(500).json({
-        error: 'Falta configurar la variable de entorno IMAGEKIT_PRIVATE_KEY en Vercel'
-      });
     }
 
     const formData = new FormData();
