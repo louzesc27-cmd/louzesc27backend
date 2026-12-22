@@ -1,9 +1,24 @@
 // api/agente.js - Serverless Function para Vercel
 // Endpoint para el futuro Agente de Inteligencia Artificial de Louze
 
+const ORIGENES_PERMITIDOS = [
+  'https://louzesc.vercel.app',
+  'https://louzesc27front.vercel.app',
+  'http://localhost:3000',
+  'http://localhost:5173',
+  'http://localhost:8080',
+  'http://127.0.0.1:8080',
+];
+
 export default async function handler(req, res) {
+  const origin = req.headers.origin || '';
+  const permitido =
+    ORIGENES_PERMITIDOS.includes(origin) ||
+    /^https:\/\/louzesc[a-z0-9-]*\.vercel\.app$/i.test(origin) ||
+    /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
   res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Origin', permitido ? origin : 'https://louzesc.vercel.app');
+  res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,POST');
   res.setHeader(
     'Access-Control-Allow-Headers',
