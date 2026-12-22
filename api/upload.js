@@ -4,12 +4,25 @@
 
 import crypto from 'crypto';
 
+const ORIGENES_PERMITIDOS = new Set([
+  'https://louzesc.vercel.app',
+  'https://louzesc27front.vercel.app',
+  ...(process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean),
+]);
+
 export default async function handler(req, res) {
-  // CORS
-  const origin = req.headers.origin || '*';
-  res.setHeader('Access-Control-Allow-Origin', origin);
+  // CORS restringido a los dominios de Louze y entornos locales de prueba
+  const origin = req.headers.origin || '';
+  const permitido =
+    ORIGENES_PERMITIDOS.has(origin) ||
+    /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
+  res.setHeader('Access-Control-Allow-Origin', permitido ? origin : 'https://louzesc.vercel.app');
+  res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
-  res.setHeader('Access-Control-Allow-Headers', '*');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
